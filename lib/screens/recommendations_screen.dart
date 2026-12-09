@@ -22,7 +22,41 @@ class RecommendationsScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
-                  const SimulationBanner(),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: Icon(
+                      Icons.auto_awesome_rounded,
+                      color: Theme.of(context).colorScheme.primary,
+                      size: 26,
+                    ),
+                    title: const Text('Prédiction IA'),
+                    subtitle: provider.useMlModel
+                        ? const Text('Estimation de la prochaine note')
+                        : null,
+                    value: provider.useMlModel,
+                    onChanged: provider.toggleMlMode,
+                  ),
+                  if (provider.isLoadingMl) ...[
+                    const LinearProgressIndicator(),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Calcul des prédictions… Les règles locales restent affichées.',
+                    ),
+                  ] else if (!provider.useMlModel)
+                    const SimulationBanner(
+                      //compact: true,
+                      //message: 'Simulation locale.',
+                    )
+                  else ...[
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: provider.refreshMlPredictions,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Actualiser les prédictions'),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   ...provider.recommendations
                       .where(
@@ -101,7 +135,10 @@ class RecommendationsScreen extends StatelessWidget {
                                   ),
                                 ),
                                 const SizedBox(height: 10),
-                                const SimulationBanner(compact: true),
+                                SimulationBanner(
+                                  compact: true,
+                                  message: item.sourceLabel,
+                                ),
                               ],
                             ),
                           ),

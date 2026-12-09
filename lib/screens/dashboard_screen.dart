@@ -306,7 +306,6 @@ class DashboardScreen extends StatelessWidget {
                                       ),
                                     ),
                                   ),
-                                  const SimulationBanner(compact: true),
                                 ],
                               ),
                               const SizedBox(height: 10),
@@ -317,6 +316,11 @@ class DashboardScreen extends StatelessWidget {
                                       .colorScheme
                                       .onTertiaryContainer,
                                 ),
+                              ),
+                              const SizedBox(height: 8),
+                              SimulationBanner(
+                                compact: true,
+                                message: item.sourceLabel,
                               ),
                             ],
                           ),
@@ -383,11 +387,9 @@ class DashboardScreen extends StatelessWidget {
 }
 
 class _KpiCard extends StatelessWidget {
-
   final IconData icon;
   final String label;
   final String value;
-
 
   const _KpiCard({
     required this.icon,
@@ -395,7 +397,6 @@ class _KpiCard extends StatelessWidget {
     required this.value,
   });
 
- 
   @override
   Widget build(BuildContext context) {
     return Card(
