@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../data/mock_data.dart';
@@ -5,15 +7,77 @@ import '../data/recommendation_engine.dart';
 import '../models/assessment.dart';
 import '../models/learning_module.dart';
 import '../models/learning_recommendation.dart';
+import '../services/ml_prediction_service.dart';
 
 class LearningProvider extends ChangeNotifier {
-  LearningProvider() {
+  LearningProvider({MlPredictionService? mlService})
+    : _mlService = mlService ?? MlPredictionService() {
     _modules = [...MockData.modules];
     _assessments = MockData.assessments;
   }
 
   List<LearningModule> _modules = [];
   List<Assessment> _assessments = [];
+  final MlPredictionService _mlService;
+  bool _useMlModel = false;
+  bool _isLoadingMl = false;
+  bool _disposed = false;
+  int _requestVersion = 0;
+  MlPredictionResult? _mlResult;
+
+  bool get useMlModel => _useMlModel;
+  bool get isLoadingMl => _isLoadingMl;
+  bool get mlServerOnline => _mlResult?.isServerAvailable ?? false;
+
+  int get mlFallbackCount =>
+      _mlResult?.recommendations
+          .where((item) => item.predictedScore == null)
+          .length ??
+      0;
+
+  Future<void> toggleMlMode(bool enabled) async {
+    _useMlModel = enabled;
+    if (enabled) {
+      await refreshMlPredictions();
+    } else {
+      _requestVersion++;
+      _isLoadingMl = false;
+      _mlResult = null;
+      notifyListeners();
+    }
+  }
+
+  Future<void> refreshMlPredictions() async {
+    if (!_useMlModel || _disposed) return;
+    final version = ++_requestVersion;
+    _isLoadingMl = true;
+    _mlResult = null;
+    notifyListeners();
+    final result = await _mlService.generate(
+      modules: [..._modules],
+      assessments: [..._assessments],
+    );
+    if (_disposed || version != _requestVersion || !_useMlModel) return;
+    _mlResult = result;
+    _isLoadingMl = false;
+    notifyListeners();
+  }
+
+  void _dataChanged() {
+    if (_useMlModel) {
+      unawaited(refreshMlPredictions());
+    } else {
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _requestVersion++;
+    _mlService.dispose();
+    super.dispose();
+  }
 
   List<LearningModule> get modules => List.unmodifiable(_modules);
 
@@ -43,6 +107,9 @@ class LearningProvider extends ChangeNotifier {
       _assessments.fold(0, (sum, item) => sum + item.durationMinutes);
 
   List<LearningRecommendation> get recommendations {
+    if (_useMlModel && _mlResult != null) {
+      return List.unmodifiable(_mlResult!.recommendations);
+    }
     final result = _modules
         .map(
           (module) => evaluateModule(
@@ -98,7 +165,7 @@ class LearningProvider extends ChangeNotifier {
         durationMinutes: durationMinutes,
       ),
     );
-    notifyListeners();
+    _dataChanged();
   }
 
   void updateAssessment(Assessment updated) {
@@ -119,13 +186,13 @@ class LearningProvider extends ChangeNotifier {
     final index = _assessments.indexWhere((item) => item.id == updated.id);
     if (index != -1) {
       _assessments[index] = updated;
-      notifyListeners();
+      _dataChanged();
     }
   }
 
   void deleteAssessment(String id) {
     _assessments.removeWhere((item) => item.id == id);
-    notifyListeners();
+    _dataChanged();
   }
 
   void addModule(String name, double coefficient) {
@@ -144,7 +211,7 @@ class LearningProvider extends ChangeNotifier {
         coefficient: coefficient,
       ),
     );
-    notifyListeners();
+    _dataChanged();
   }
 
   void deleteModule(String id) {
@@ -152,7 +219,7 @@ class LearningProvider extends ChangeNotifier {
     if (!removed) return;
     _modules.removeWhere((module) => module.id == id);
     _assessments.removeWhere((assessment) => assessment.moduleId == id);
-    notifyListeners();
+    _dataChanged();
   }
 
   List<Assessment> filteredAssessments({int? lastDays, String? moduleId}) {

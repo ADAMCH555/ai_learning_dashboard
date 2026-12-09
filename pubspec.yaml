@@ -31,6 +31,7 @@ dependencies:
   flutter:
     sdk: flutter
   provider: ^6.1.2
+  http: ^1.2.2
 
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
