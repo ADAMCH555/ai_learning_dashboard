@@ -203,6 +203,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
                 validator: (value) =>
                     value == null || value.trim().isEmpty ? 'Nom requis' : null,
               ),
+              const SizedBox(height: 12),
               TextFormField(
                 controller: coefficientController,
                 keyboardType: TextInputType.number,
