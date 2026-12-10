@@ -8,6 +8,7 @@ import '../widgets/module_radar_chart.dart';
 import '../widgets/simulation_banner.dart';
 import 'assessment_form_screen.dart';
 import 'recommendations_screen.dart';
+import '../widgets/global_action_fabs.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -35,7 +36,7 @@ class DashboardScreen extends StatelessWidget {
           slivers: [
             const SliverAppBar(floating: true, title: Text('Dashboard')),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 160),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
                   Container(
@@ -168,6 +169,9 @@ class DashboardScreen extends StatelessWidget {
                           Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => Scaffold(
+                                floatingActionButton: GlobalActionFabs(
+                                  preselectedModuleId: module.id,
+                                ),
                                 body: RecommendationsScreen(
                                   moduleId: module.id,
                                 ),

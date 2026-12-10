@@ -29,7 +29,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
           slivers: [
             const SliverAppBar(floating: true, title: Text('Mes modules')),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 160),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
                   TextField(

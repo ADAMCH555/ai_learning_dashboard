@@ -5,6 +5,7 @@ import '../models/learning_module.dart';
 import '../providers/learning_provider.dart';
 import '../widgets/simulation_banner.dart';
 import '../widgets/trend_badge.dart';
+import '../widgets/global_action_fabs.dart';
 import 'assessment_form_screen.dart';
 
 class ModuleDetailScreen extends StatelessWidget {
@@ -26,9 +27,12 @@ class ModuleDetailScreen extends StatelessWidget {
         final minutes = duration % 60;
 
         return Scaffold(
+          floatingActionButton: GlobalActionFabs(
+            preselectedModuleId: module.id,
+          ),
           appBar: AppBar(title: Text(module.name)),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 160),
             children: [
               Card(
                 child: Padding(

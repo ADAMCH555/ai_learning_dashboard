@@ -19,7 +19,7 @@ class RecommendationsScreen extends StatelessWidget {
           slivers: [
             const SliverAppBar(floating: true, title: Text('Recommandations')),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 160),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
                   SwitchListTile.adaptive(

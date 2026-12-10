@@ -44,48 +44,39 @@ const prediction = {
 };
 
 void main() {
-  testWidgets(
-    'mode selector hides metadata and can return to offline rules',
-    (tester) async {
-      final service = MlPredictionService(
-        client: MockClient(
-          (request) async => _jsonResponse(
-            request.url.path == '/health' ? metadata : prediction,
-          ),
+  testWidgets('mode selector hides metadata and can return to offline rules', (
+    tester,
+  ) async {
+    final service = MlPredictionService(
+      client: MockClient(
+        (request) async => _jsonResponse(
+          request.url.path == '/health' ? metadata : prediction,
         ),
-      );
-      final provider = LearningProvider(mlService: service);
-      addTearDown(provider.dispose);
-      await tester.pumpWidget(
-        ChangeNotifierProvider.value(
-          value: provider,
-          child: const MaterialApp(
-            home: Scaffold(body: RecommendationsScreen()),
-          ),
-        ),
-      );
-      expect(
-        find.text('Simulation locale : règles déterministes explicables.'),
-        findsOneWidget,
-      );
-      await tester.tap(find.byType(Switch));
-      await tester.pumpAndSettle();
-      expect(provider.useMlModel, isTrue);
-      expect(find.textContaining('MAE : 0.682 · R² : 0.963'), findsNothing);
-      expect(
-        find.textContaining('Données synthétiques anonymisées.'),
-        findsNothing,
-      );
-      await tester.tap(find.byType(Switch));
-      await tester.pumpAndSettle();
-      expect(provider.useMlModel, isFalse);
-      expect(
-        find.text('Simulation locale : règles déterministes explicables.'),
-        findsOneWidget,
-      );
-      expect(tester.takeException(), isNull);
-    },
-  );
+      ),
+    );
+    final provider = LearningProvider(mlService: service);
+    addTearDown(provider.dispose);
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: provider,
+        child: const MaterialApp(home: Scaffold(body: RecommendationsScreen())),
+      ),
+    );
+    expect(find.textContaining('Simulation locale —'), findsOneWidget);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(provider.useMlModel, isTrue);
+    expect(find.textContaining('MAE : 0.682 · R² : 0.963'), findsNothing);
+    expect(
+      find.textContaining('Données synthétiques anonymisées.'),
+      findsNothing,
+    );
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(provider.useMlModel, isFalse);
+    expect(find.textContaining('Simulation locale —'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   test('posts chronological features and retains ML metadata', () async {
     final service = MlPredictionService(

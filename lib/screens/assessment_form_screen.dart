@@ -5,9 +5,14 @@ import '../models/assessment.dart';
 import '../providers/learning_provider.dart';
 
 class AssessmentFormScreen extends StatefulWidget {
-  const AssessmentFormScreen({super.key, this.assessment});
+  const AssessmentFormScreen({
+    super.key,
+    this.assessment,
+    this.initialModuleId,
+  });
 
   final Assessment? assessment;
+  final String? initialModuleId;
 
   @override
   State<AssessmentFormScreen> createState() => _AssessmentFormScreenState();
@@ -36,7 +41,7 @@ class _AssessmentFormScreenState extends State<AssessmentFormScreen> {
     _durationController = TextEditingController(
       text: widget.assessment?.durationMinutes.toString() ?? '',
     );
-    _moduleId = widget.assessment?.moduleId;
+    _moduleId = widget.assessment?.moduleId ?? widget.initialModuleId;
     _date = widget.assessment?.date ?? DateTime.now();
   }
 

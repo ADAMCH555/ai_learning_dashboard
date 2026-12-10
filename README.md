@@ -1,6 +1,21 @@
 # AI Learning Dashboard
 
-Application Flutter multiplateforme permettant de suivre les performances académiques, d'analyser les tendances par module et de recevoir des conseils pédagogiques en **simulation locale** ou en **prédiction ML via FastAPI**. Le mode local, entièrement hors ligne, est activé par défaut.
+Application Flutter multiplateforme permettant de suivre les performances académiques, d'analyser les tendances par module et de recevoir des conseils pédagogiques en **simulation locale** ou en **prédiction ML via FastAPI**. Un **assistant de révision contextuel**, connecté à Gemini avec repli local, complète le suivi. Le mode local des recommandations, entièrement hors ligne, est activé par défaut.
+
+## Interface et fonctionnalités
+
+- Navigation latérale sur grand écran et barre de navigation inférieure sur mobile.
+- Palette pédagogique claire/sombre : indigo pour les actions et statistiques,
+  lavande pour les conseils IA, badges ambre, bleu et émeraude selon les résultats.
+- Tableau de bord avec indicateurs réorganisés selon la largeur disponible.
+- Profil des modules : radar des seuls modules notés, noms directs, seuil pointillé
+  à **12/20**, infobulles avec la note et l'écart à la moyenne des modules notés.
+- Moins de trois modules notés : barres horizontales, triées par note croissante.
+  Les modules sans note figurent en bas avec le badge « Non évalué ».
+- Badges du profil : priorité sous 12/20, consolidation de 12 à moins de 14,
+  acquis à partir de 14 ; lien vers les recommandations du module le plus faible.
+- Filtres par période et module dans **Statistiques** ; recherche dans **Mes modules**.
+- Accès rapide au chat au-dessus du bouton d'ajout de note ; icônes de suppression rouges.
 
 ## Installation
 
@@ -17,14 +32,23 @@ Utiliser **Python 3.11 ou 3.12** pour les dépendances du modèle exporté. Depu
 cd backend
 python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn api:app --host 0.0.0.0 --port 8000 --reload
+python -m pip install -r requirements.txt
+python -m uvicorn api:app --host 0.0.0.0 --port 8000 --reload
 ```
 
 Sous Windows, activer l'environnement avec `.venv\Scripts\activate`.
 Swagger : <http://localhost:8000/docs> ; état et métadonnées : <http://localhost:8000/health>.
 Le modèle est chargé relativement à `api.py`, indépendamment du répertoire de lancement.
 Un artefact absent ou illisible donne une réponse HTTP 503 et déclenche le repli Flutter.
+
+Si `pip` renvoie `externally-managed-environment` malgré l'activation du `.venv`,
+utiliser explicitement son interpréteur. Depuis `backend/` :
+
+```bash
+.venv/bin/python -m ensurepip --upgrade
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m uvicorn api:app --host 0.0.0.0 --port 8000 --reload
+```
 
 ### Configuration réseau Flutter
 
@@ -51,11 +75,16 @@ origines CORS pour la démonstration web locale.
 - `lib/screens/` : navigation, tableau de bord, modules, formulaires, recommandations et statistiques.
 - `lib/widgets/` : cartes de modules, badges de tendance et bannière de simulation.
 - `lib/services/ml_prediction_service.dart` : client HTTP, délais d'attente, validation des réponses et repli par module.
-- `backend/api.py` : API FastAPI (`GET /health`, `POST /predict`).
+- `lib/services/chatbot_service.dart` : contexte étudiant, conversation HTTP et repli hors ligne.
+- `lib/screens/chatbot_screen.dart` : interface de discussion et suggestions adaptatives.
+- `lib/widgets/global_action_fabs.dart` : boutons du chat et d'ajout d'évaluation.
+- `lib/theme/app_palette.dart` : palette et thèmes clair/sombre.
+- `backend/api.py` : API FastAPI (`GET /health`, `POST /predict`, `POST /chat`).
 - `backend/requirements.txt` : dépendances de l'inférence.
 - `backend/student_predictor.joblib` : export Colab fourni, copié depuis `note_predictor.joblib`.
 - `backend/anonymized_student_assessments.csv` : jeu synthétique anonymisé fourni (2 000 lignes).
-- `backend/test_api.py` et `test/ml_prediction_test.dart` : contrat API, prédictions et replis.
+- `backend/test_api.py`, `test/ml_prediction_test.dart` et `test/chatbot_test.dart` :
+  contrats API, prédictions, contexte du chat, navigation et replis.
 
 L'état est partagé avec `Provider`. Chaque ajout, modification ou suppression de note déclenche `notifyListeners()` et met instantanément à jour les écrans concernés.
 En mode ML, les modifications des notes ou des modules relancent les prédictions.
@@ -77,7 +106,7 @@ et dans le contrat de prédiction ; ces deux notions sont distinctes.
 
 ## Section 9 — Modèle ML et architecture hybride
 
-Dans **Recommandations**, activer « Prédiction IA (Modèle ML) » pour interroger
+Dans **Recommandations**, activer « Prédiction IA » pour interroger
 FastAPI. Désactiver ce sélecteur rétablit immédiatement les règles Dart.
 
 ### Modèle réellement fourni
@@ -90,7 +119,7 @@ FastAPI. Désactiver ce sélecteur rétablit immédiatement les règles Dart.
 - Variables, dans l'ordre : `average_score`, `last_score`, `trend_delta`,
   `total_minutes`, `assessment_count`, `coefficient`.
 - Métriques enregistrées dans l'artefact Colab : **MAE = 0,682 point**, **R² = 0,963**.
-  Elles sont affichées depuis `/health`, sans recalcul sur les notes de l'utilisateur.
+  Elles sont disponibles dans `/health`, sans recalcul sur les notes de l'utilisateur.
   L'artefact ne documente pas le protocole de découpage entraînement/test.
 
 Le CSV est conservé pour la traçabilité ; l'API ne réentraîne pas le modèle.
@@ -106,8 +135,9 @@ le nombre de notes et le coefficient du module.
 - Les requêtes de prédiction des modules sont parallèles après `/health`.
 - Les réponses valides restent utilisées même si un autre module échoue.
 - Pendant le chargement, les recommandations locales restent visibles.
-- Chaque carte indique sa source : **Simulation locale**, **Simulation locale
-  (Repli)** ou **Modèle IA (nom et MAE)**.
+- Les cartes de recommandations affichent un badge simplifié **Simulation locale**
+  ou **Modèle IA**, sans détails entre parenthèses. L'encart de métadonnées sous
+  le sélecteur IA a été retiré ; les métriques et limites restent accessibles dans l'API.
 - Le bouton « Actualiser les prédictions » permet de réessayer après le démarrage
   du serveur.
 
@@ -123,11 +153,103 @@ agrégés sont transmis au serveur configuré.
 
 1. Démarrer FastAPI puis Flutter.
 2. Ouvrir Recommandations : montrer le mode local par défaut.
-3. Activer le mode ML : montrer Ridge Regression, MAE/R², les estimations et limites.
+3. Activer le mode ML : montrer les estimations et le badge « Modèle IA » ;
+   consulter `/health` pour Ridge Regression, MAE/R² et les limites.
 4. Vérifier le repli d'un module ayant moins de deux notes (Machine Learning dans
    les données initiales).
 5. Arrêter FastAPI et cliquer sur Actualiser : vérifier la simulation locale.
 6. Redémarrer FastAPI et actualiser, puis modifier une note pour voir le recalcul.
+
+## Assistant de révision contextuel
+
+Le bouton robot apparaît au-dessus de **Saisir une note**, sur mobile et desktop,
+dans les quatre onglets, les détails d'un module et les recommandations ouvertes
+depuis le profil. Il n'apparaît pas dans le formulaire ni dans le chat.
+Depuis un détail, le bouton d'ajout présélectionne le module.
+
+- `lib/services/chatbot_service.dart` : contexte actualisé à chaque message,
+  client HTTP `/chat` et réponse locale si le serveur est indisponible.
+- `lib/screens/chatbot_screen.dart` : conversation, questions rapides, état
+  d'attente et saisie ; l'historique est conservé pendant l'ouverture du chat.
+- `lib/widgets/global_action_fabs.dart` : double FAB avec identifiants Hero distincts.
+- `backend/api.py` : endpoint `POST /chat`, indépendant de l'artefact de prédiction.
+
+Le contexte comprend la moyenne générale pondérée et, par module, le coefficient,
+la moyenne (ou `null`), la tendance, l'écart entre les deux dernières notes, la
+durée d'étude et le nombre d'évaluations. Seuls les six messages précédents sont
+envoyés ; le message courant est ajouté une seule fois.
+
+### Interface du chat
+
+- Les suggestions se trouvent **juste au-dessus de la zone de saisie**.
+- Elles passent automatiquement à la ligne selon la largeur de l'écran.
+  Leur zone défile verticalement si la place disponible est insuffisante.
+- Questions rapides : module prioritaire, progression du premier module et plan
+  de révision sur trois jours.
+- Bulles distinctes pour les messages utilisateur et assistant, texte sélectionnable
+  et badge indiquant la source de chaque réponse.
+- Indicateur de chargement, blocage des doubles envois et défilement automatique
+  vers les derniers messages.
+
+### Modes du chatbot
+
+1. **Gemini configuré** : réponse de `gemini-3.5-flash-lite`, badge
+   « Assistant IA (Gemini) ». Les indicateurs et derniers échanges sont transmis
+   à Gemini via le backend. La clé reste dans l'environnement du serveur.
+2. **Sans clé, erreur Gemini ou réponse vide** : réponse déterministe du backend,
+   badge « Simulation locale ».
+3. **Serveur absent, réponse invalide ou délai de 25 secondes dépassé** : réponse
+   Dart, badge « Simulation locale (Hors ligne) ».
+
+Les règles locales proposent une priorité, une analyse de progression ou un plan
+sur trois jours. Elles privilégient les moyennes sous **12/20** et les tendances
+en baisse, puis la moyenne la plus basse. Une absence de note conduit à proposer
+un diagnostic, jamais à conclure à une stabilité ou à une faiblesse. Les durées
+du plan sont des suggestions, pas des observations.
+
+### Activer Gemini
+
+Depuis `backend/` :
+
+```bash
+.venv/bin/python -m pip install -r requirements.txt
+export GEMINI_API_KEY="votre_cle"
+.venv/bin/python -m uvicorn api:app --host 0.0.0.0 --port 8000 --reload
+```
+
+Sans `GEMINI_API_KEY`, le chat fonctionne avec les règles locales.
+`GEMINI_MODEL` permet de changer le modèle côté serveur.
+Le modèle par défaut est **`gemini-3.5-flash-lite`**, vérifié avec un appel réel.
+Il remplace `gemini-2.5-flash`, qui renvoyait une erreur 404 pour le compte utilisé.
+Pour choisir explicitement le modèle avant de lancer le serveur :
+
+```bash
+export GEMINI_MODEL="gemini-3.5-flash-lite"
+```
+
+Le délai Gemini côté serveur est de **20 secondes**, avec une seule tentative.
+Flutter attend jusqu'à **25 secondes** avant de répondre localement.
+L'ancien délai de 8 secondes était refusé par l'API, qui exigeait au moins 10 secondes.
+Après un changement de clé ou de modèle, redémarrer le serveur depuis le terminal
+où les variables ont été exportées. Après une modification du service Flutter,
+effectuer un **Hot Restart**.
+
+Les erreurs Gemini journalisent le modèle, le type d'erreur et le code HTTP,
+sans afficher la clé. Un repli local ne signifie donc pas nécessairement que
+FastAPI est arrêté : vérifier aussi la configuration Gemini et les logs du serveur.
+
+Le chat utilise la même configuration `ML_API_URL` que la prédiction.
+La dépendance `google-genai==1.75.0` remplace la version retirée 0.3.0,
+sans changer la version scikit-learn nécessaire au modèle Ridge.
+
+### Démonstration du chat
+
+1. Demander « Quel module réviser en priorité ? » : Dart est cité avec 11/20
+   et sa tendance descendante initiale.
+2. Modifier la dernière note de Dart de 8 à 18, rouvrir le chat et analyser
+   Dart : sa moyenne est désormais 14,3/20 avec une hausse de 7 points.
+3. Demander un plan sur trois jours.
+4. Arrêter FastAPI : vérifier la réponse locale et son badge hors ligne.
 
 ## Vérifications
 
