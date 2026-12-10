@@ -9,11 +9,14 @@ from typing import Literal
 
 import joblib
 import pandas as pd
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from google import genai
 from google.genai import types
+
+load_dotenv(Path(__file__).with_name(".env"), override=False)
 
 FEATURES = [
     "average_score", "last_score", "trend_delta", "total_minutes",
@@ -32,8 +35,13 @@ async def lifespan(app: FastAPI):
                 api_key=os.environ["GEMINI_API_KEY"],
                 http_options={"timeout": 20000, "retry_options": {"attempts": 1}},
             )
-        except Exception:
-            logger.warning("Gemini indisponible, réponses locales activées")
+        except Exception as exc:
+            logger.warning(
+                "Initialisation Gemini impossible (%s), réponses locales activées",
+                type(exc).__name__,
+            )
+    else:
+        logger.info("GEMINI_API_KEY absent ; réponses locales activées")
     app.state.artifact = None
     try:
         artifact = joblib.load(MODEL_PATH)
@@ -96,7 +104,11 @@ def metadata(artifact):
 
 @app.get("/health")
 def health_check():
-    return {"status": "ok", **metadata(get_artifact())}
+    return {
+        "status": "ok",
+        "gemini_configured": getattr(app.state, "gemini_client", None) is not None,
+        **metadata(get_artifact()),
+    }
 
 
 @app.post("/predict")
@@ -236,7 +248,10 @@ def study_assistant_chat(payload: ChatRequest):
                 ),
             )
             if response.text and response.text.strip():
-                return {"reply": response.text.strip(), "source": "Assistant IA"}
+                return {
+                    "reply": response.text.strip(),
+                    "source": "Assistant IA",
+                }
         except Exception as exc:
             logger.warning(
                 "Appel Gemini indisponible : modèle=%s, erreur=%s, code=%s ; repli local",

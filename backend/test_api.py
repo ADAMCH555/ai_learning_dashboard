@@ -23,6 +23,7 @@ class PredictorTests(unittest.TestCase):
         health = self.client.get("/health")
         self.assertEqual(health.status_code, 200)
         self.assertEqual(health.json()["model"], "Ridge Regression")
+        self.assertIn("gemini_configured", health.json())
         self.assertEqual(health.json()["metrics"], {"mae": 0.682, "r2": 0.963})
         response = self.client.post("/predict", json=self.payload)
         self.assertEqual(response.status_code, 200)

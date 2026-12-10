@@ -209,11 +209,13 @@ du plan sont des suggestions, pas des observations.
 
 ### Activer Gemini
 
-Depuis `backend/` :
+Depuis `backend/`, créez `.env` à partir de `.env.example`, puis renseignez
+votre clé Google AI Studio. Ce fichier est ignoré par Git :
 
 ```bash
+cp .env.example .env
+# Remplacer GEMINI_API_KEY dans backend/.env par votre clé
 .venv/bin/python -m pip install -r requirements.txt
-export GEMINI_API_KEY="votre_cle"
 .venv/bin/python -m uvicorn api:app --host 0.0.0.0 --port 8000 --reload
 ```
 
@@ -237,6 +239,8 @@ effectuer un **Hot Restart**.
 Les erreurs Gemini journalisent le modèle, le type d'erreur et le code HTTP,
 sans afficher la clé. Un repli local ne signifie donc pas nécessairement que
 FastAPI est arrêté : vérifier aussi la configuration Gemini et les logs du serveur.
+`GET /health` indique `gemini_configured: true` lorsque le client Gemini est
+initialisé ; cette valeur n'expose jamais la clé.
 
 Le chat utilise la même configuration `ML_API_URL` que la prédiction.
 La dépendance `google-genai==1.75.0` remplace la version retirée 0.3.0,
