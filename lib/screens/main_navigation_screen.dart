@@ -154,7 +154,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 NavigationDestination(
                   icon: Icon(Icons.lightbulb_outline),
                   selectedIcon: Icon(Icons.lightbulb),
-                  label: 'Recommandations',
+                  label: 'Conseils',
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.bar_chart_outlined),
