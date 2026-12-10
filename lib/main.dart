@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'providers/learning_provider.dart';
+import 'providers/theme_provider.dart';
 import 'screens/main_navigation_screen.dart';
 import 'theme/app_palette.dart';
 
@@ -19,12 +20,18 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'AI Learning Dashboard',
-      debugShowCheckedModeBanner: false,
-      theme: AppPalette.theme(Brightness.light),
-      darkTheme: AppPalette.theme(Brightness.dark),
-      home: const MainNavigationScreen(),
+    return ChangeNotifierProvider(
+      create: (_) => ThemeProvider(),
+      child: Consumer<ThemeProvider>(
+        builder: (context, theme, _) => MaterialApp(
+          title: 'AI Learning Dashboard',
+          debugShowCheckedModeBanner: false,
+          theme: AppPalette.theme(Brightness.light),
+          darkTheme: AppPalette.theme(Brightness.dark),
+          themeMode: theme.mode,
+          home: const MainNavigationScreen(),
+        ),
+      ),
     );
   }
 }

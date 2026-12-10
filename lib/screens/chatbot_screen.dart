@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../widgets/theme_toggle_button.dart';
+
 import 'package:provider/provider.dart';
 
 import '../providers/learning_provider.dart';
@@ -72,7 +75,10 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
       'Fais-moi un plan de révision sur 3 jours',
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('Assistant Révision IA')),
+      appBar: AppBar(
+        title: const Text('Assistant Révision IA'),
+        actions: const [ThemeToggleButton()],
+      ),
       body: SafeArea(
         top: false,
         child: Center(

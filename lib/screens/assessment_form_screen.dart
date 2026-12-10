@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../widgets/theme_toggle_button.dart';
+
 import 'package:provider/provider.dart';
 
 import '../models/assessment.dart';
@@ -72,6 +75,7 @@ class _AssessmentFormScreenState extends State<AssessmentFormScreen> {
         }
         return Scaffold(
           appBar: AppBar(
+            actions: const [ThemeToggleButton()],
             title: Text(
               widget.assessment == null
                   ? 'Nouvelle évaluation'

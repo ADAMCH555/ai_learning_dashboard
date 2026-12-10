@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../widgets/theme_toggle_button.dart';
+
 import 'package:provider/provider.dart';
 
 import '../models/learning_module.dart';
@@ -30,7 +33,10 @@ class ModuleDetailScreen extends StatelessWidget {
           floatingActionButton: GlobalActionFabs(
             preselectedModuleId: module.id,
           ),
-          appBar: AppBar(title: Text(module.name)),
+          appBar: AppBar(
+            title: Text(module.name),
+            actions: const [ThemeToggleButton()],
+          ),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 160),
             children: [
