@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../widgets/theme_toggle_button.dart';
+
 import 'package:provider/provider.dart';
 
 import '../data/recommendation_engine.dart';
@@ -37,7 +40,11 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
         return CustomScrollView(
           slivers: [
-            const SliverAppBar(floating: true, title: Text('Statistiques')),
+            const SliverAppBar(
+              floating: true,
+              title: Text('Statistiques'),
+              actions: [ThemeToggleButton()],
+            ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 160),
               sliver: SliverList(

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../widgets/theme_toggle_button.dart';
+
 import 'package:provider/provider.dart';
 
 import '../models/learning_recommendation.dart';
@@ -34,7 +37,11 @@ class DashboardScreen extends StatelessWidget {
 
         return CustomScrollView(
           slivers: [
-            const SliverAppBar(floating: true, title: Text('Dashboard')),
+            const SliverAppBar(
+              floating: true,
+              title: Text('Dashboard'),
+              actions: [ThemeToggleButton()],
+            ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 160),
               sliver: SliverList(

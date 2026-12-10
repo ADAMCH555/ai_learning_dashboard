@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../widgets/theme_toggle_button.dart';
+
 import 'package:provider/provider.dart';
 
 import '../models/learning_recommendation.dart';
@@ -17,7 +20,11 @@ class RecommendationsScreen extends StatelessWidget {
       builder: (context, provider, _) {
         return CustomScrollView(
           slivers: [
-            const SliverAppBar(floating: true, title: Text('Recommandations')),
+            const SliverAppBar(
+              floating: true,
+              title: Text('Recommandations'),
+              actions: [ThemeToggleButton()],
+            ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 160),
               sliver: SliverList(

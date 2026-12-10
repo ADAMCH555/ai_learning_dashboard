@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../widgets/theme_toggle_button.dart';
+
 import 'package:provider/provider.dart';
 
 import '../providers/learning_provider.dart';
@@ -27,7 +30,11 @@ class _ModulesScreenState extends State<ModulesScreen> {
             .toList();
         return CustomScrollView(
           slivers: [
-            const SliverAppBar(floating: true, title: Text('Mes modules')),
+            const SliverAppBar(
+              floating: true,
+              title: Text('Mes modules'),
+              actions: [ThemeToggleButton()],
+            ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 160),
               sliver: SliverList(
