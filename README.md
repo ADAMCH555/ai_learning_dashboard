@@ -209,32 +209,40 @@ du plan sont des suggestions, pas des observations.
 
 ### Activer Gemini
 
-Depuis `backend/`, créez `.env` à partir de `.env.example`, puis renseignez
-votre clé Google AI Studio. Ce fichier est ignoré par Git :
+1. Obtenez une clé Gemini dans Google AI Studio.
+2. Depuis la racine du dépôt, créez le fichier local de configuration :
 
 ```bash
-cp .env.example .env
-# Remplacer GEMINI_API_KEY dans backend/.env par votre clé
+cp backend/.env.example backend/.env
+```
+
+3. Ouvrez `backend/.env` et remplacez la valeur de `GEMINI_API_KEY` :
+
+```dotenv
+GEMINI_API_KEY=collez_votre_cle_ici
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+Ne partagez pas cette clé et ne committez pas `backend/.env` : le fichier est
+ignoré par Git. Ensuite, démarrez ou redémarrez le serveur depuis la racine :
+
+```bash
+cd backend
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m uvicorn api:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-Sans `GEMINI_API_KEY`, le chat fonctionne avec les règles locales.
-`GEMINI_MODEL` permet de changer le modèle côté serveur.
-Le modèle par défaut est **`gemini-3.5-flash-lite`**, vérifié avec un appel réel.
-Il remplace `gemini-2.5-flash`, qui renvoyait une erreur 404 pour le compte utilisé.
-Pour choisir explicitement le modèle avant de lancer le serveur :
-
-```bash
-export GEMINI_MODEL="gemini-3.5-flash-lite"
-```
+Vérifiez `http://localhost:8000/health` : Gemini est prêt lorsque la réponse
+contient `"gemini_configured": true`. Si cette valeur est `false`, vérifiez la
+clé dans `backend/.env` et redémarrez FastAPI. Sans clé valide, le chat répond
+avec les règles locales. `GEMINI_MODEL` permet de choisir le modèle ; la valeur
+par défaut est **`gemini-3.5-flash-lite`**.
 
 Le délai Gemini côté serveur est de **20 secondes**, avec une seule tentative.
 Flutter attend jusqu'à **25 secondes** avant de répondre localement.
 L'ancien délai de 8 secondes était refusé par l'API, qui exigeait au moins 10 secondes.
-Après un changement de clé ou de modèle, redémarrer le serveur depuis le terminal
-où les variables ont été exportées. Après une modification du service Flutter,
-effectuer un **Hot Restart**.
+Après un changement de clé ou de modèle, redémarrez FastAPI. Après une
+modification du service Flutter, effectuez un **Hot Restart**.
 
 Les erreurs Gemini journalisent le modèle, le type d'erreur et le code HTTP,
 sans afficher la clé. Un repli local ne signifie donc pas nécessairement que
