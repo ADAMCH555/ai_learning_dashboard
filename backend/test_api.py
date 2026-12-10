@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from fastapi.testclient import TestClient
 
@@ -55,6 +55,87 @@ class PredictorTests(unittest.TestCase):
                 self.assertEqual(result.json()["predicted_next_score"], expected)
         with patch.object(model, "predict", return_value=[float("nan")]):
             self.assertEqual(self.client.post("/predict", json=self.payload).status_code, 503)
+
+
+class ChatTests(unittest.TestCase):
+    def setUp(self):
+        self.env = patch.dict("os.environ", {"GEMINI_API_KEY": ""})
+        self.env.start()
+        self.context = TestClient(app)
+        self.client = self.context.__enter__()
+        self.payload = {
+            "message": "Quel module réviser en priorité ?",
+            "history": [],
+            "student_context": {
+                "global_average": 12.5,
+                "weak_modules": ["Dart"],
+                "modules": [
+                    {"module": "Dart", "coefficient": 2, "average": 11,
+                     "trend": "En baisse (-3.0)", "trend_delta": -3,
+                     "study_minutes": 90, "assessment_count": 3},
+                    {"module": "Flutter", "coefficient": 3, "average": 14.5,
+                     "trend": "En hausse (+1.0)", "trend_delta": 1,
+                     "study_minutes": 120, "assessment_count": 2},
+                ],
+            },
+        }
+
+    def tearDown(self):
+        self.context.__exit__(None, None, None)
+        self.env.stop()
+
+    def test_local_context_updates_and_three_day_plan(self):
+        result = self.client.post("/chat", json=self.payload).json()
+        self.assertEqual(result["source"], "Simulation locale")
+        self.assertIn("Dart : moyenne 11.0/20", result["reply"])
+        dart = self.payload["student_context"]["modules"][0]
+        dart.update(average=16, trend="En hausse (+7.0)", trend_delta=7)
+        updated = self.client.post("/chat", json=self.payload).json()
+        self.assertIn("Flutter : moyenne 14.5/20", updated["reply"])
+        self.payload["message"] = "Fais-moi un plan sur 3 jours"
+        plan = self.client.post("/chat", json=self.payload).json()["reply"]
+        self.assertIn("Jour 1", plan)
+        self.assertIn("Jour 3", plan)
+
+    def test_empty_context_does_not_claim_stability(self):
+        self.payload["student_context"] = {"modules": []}
+        result = self.client.post("/chat", json=self.payload)
+        self.assertEqual(result.status_code, 200)
+        self.assertIn("Ajoute un module", result.json()["reply"])
+
+    def test_gemini_history_and_error_fallback(self):
+        client = Mock()
+        app.state.gemini_client = client
+        client.models.generate_content.return_value = Mock(text="Un conseil contextualisé.")
+        self.payload["history"] = [
+            {"role": "user", "content": "Bonjour"},
+            {"role": "assistant", "content": "Bonjour !"},
+        ]
+        result = self.client.post("/chat", json=self.payload)
+        self.assertEqual(result.json()["source"], "Assistant IA (Gemini)")
+        arguments = client.models.generate_content.call_args.kwargs
+        self.assertEqual(arguments["model"], "gemini-3.5-flash-lite")
+        self.assertEqual([item.role for item in arguments["contents"]], ["user", "model", "user"])
+        self.assertEqual(len(arguments["contents"]), 3)
+        self.assertIn('"average": 11.0', arguments["config"].system_instruction)
+        client.models.generate_content.side_effect = RuntimeError("unavailable")
+        fallback = self.client.post("/chat", json=self.payload)
+        self.assertEqual(fallback.status_code, 200)
+        self.assertEqual(fallback.json()["source"], "Simulation locale")
+        client.models.generate_content.side_effect = None
+        client.models.generate_content.return_value = Mock(text=None)
+        self.assertEqual(self.client.post("/chat", json=self.payload).json()["source"], "Simulation locale")
+
+    def test_chat_independent_of_prediction_artifact(self):
+        app.state.artifact = None
+        self.assertEqual(self.client.post("/chat", json=self.payload).status_code, 200)
+
+    def test_invalid_chat_requests(self):
+        self.payload["history"] = [{"role": "system", "content": "test"}]
+        self.assertEqual(self.client.post("/chat", json=self.payload).status_code, 422)
+        self.payload["history"] = []
+        self.payload["message"] = " "
+        self.assertEqual(self.client.post("/chat", json=self.payload).status_code, 422)
 
 
 if __name__ == "__main__":

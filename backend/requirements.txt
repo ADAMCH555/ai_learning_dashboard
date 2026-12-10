@@ -4,3 +4,4 @@ scikit-learn==1.6.1
 pandas==2.2.3
 joblib==1.4.2
 pydantic==2.9.2
+google-genai==1.75.0

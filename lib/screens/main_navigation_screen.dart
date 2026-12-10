@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'assessment_form_screen.dart';
+import '../widgets/global_action_fabs.dart';
 import 'dashboard_screen.dart';
 import 'modules_screen.dart';
 import 'recommendations_screen.dart';
@@ -22,11 +22,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     RecommendationsScreen(),
     StatisticsScreen(),
   ];
-
-  void _addResult() {
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const AssessmentFormScreen()));
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -131,14 +126,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                             ],
                           ),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: FilledButton.icon(
-                            onPressed: _addResult,
-                            icon: const Icon(Icons.add),
-                            label: const Text('Saisir un résultat'),
-                          ),
-                        ),
                       ],
                     ),
                   ),
@@ -147,13 +134,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               ],
             )
           : content,
-      floatingActionButton: wide
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: _addResult,
-              icon: const Icon(Icons.add),
-              label: const Text('Saisir un résultat'),
-            ),
+      floatingActionButton: const GlobalActionFabs(),
       bottomNavigationBar: wide
           ? null
           : NavigationBar(

@@ -39,7 +39,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           slivers: [
             const SliverAppBar(floating: true, title: Text('Statistiques')),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 160),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
                   Text(
