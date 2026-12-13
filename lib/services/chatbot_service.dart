@@ -104,7 +104,7 @@ class ChatbotService {
       return ChatMessageModel(
         text: localReply(userMessage, contextData),
         isUser: false,
-        badge: 'Simulation locale (Hors ligne)',
+        badge: 'Simulation locale',
       );
     }
   }
