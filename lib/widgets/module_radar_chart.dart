@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../models/learning_module.dart';
 
 class ModuleRadarChart extends StatelessWidget {
-
   final List<LearningModule> modules;
   final Map<String, double?> averages;
   final ValueChanged<LearningModule>? onReviewModule;
@@ -113,7 +112,7 @@ class ModuleRadarChart extends StatelessWidget {
             },
           ),
           Text(
-            'Anneau pointillé : seuil de validation à 12 / 20',
+            'Anneau pointillé : seuil de validation à 10 / 20',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: colors.onSurfaceVariant),
@@ -258,13 +257,13 @@ class _RadarPainter extends CustomPainter {
   final List<double> scores;
   final Color gridColor;
   final Color primary;
-  
+
   const _RadarPainter({
     required this.scores,
     required this.gridColor,
     required this.primary,
   });
-  
+
   @override
   void paint(Canvas canvas, Size size) {
     final geometry = _RadarGeometry(size, scores.length);
@@ -287,9 +286,9 @@ class _RadarPainter extends CustomPainter {
     for (var i = 0; i < scores.length; i++) {
       canvas.drawLine(geometry.point(i, 0), geometry.point(i, 1), grid);
     }
-    for (final fraction in [0.25, 0.5, 0.6, 0.75, 1.0]) {
+    for (final fraction in [0.25, 0.5, 0.75, 1.0]) {
       final ring = polygon((_) => fraction);
-      if (fraction == 0.6) {
+      if (fraction == 0.5) {
         final threshold = Paint()
           ..color = const Color(0xFF94A3B8)
           ..style = PaintingStyle.stroke

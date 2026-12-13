@@ -106,39 +106,71 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                             ? Alignment.centerRight
                             : Alignment.centerLeft,
                         child: Container(
-                          margin: const EdgeInsets.symmetric(vertical: 6),
-                          padding: const EdgeInsets.all(14),
-                          constraints: BoxConstraints(
-                            maxWidth: MediaQuery.sizeOf(context).width < 600
-                                ? 310
-                                : 640,
+                          key: ValueKey('chat-bubble-$index-${message.isUser}'),
+                          margin: EdgeInsets.fromLTRB(
+                            message.isUser ? 24 : 0,
+                            8,
+                            message.isUser ? 0 : 24,
+                            8,
                           ),
+                          padding: const EdgeInsets.all(16),
+                          constraints: BoxConstraints(maxWidth: 640),
                           decoration: BoxDecoration(
                             color: message.isUser
                                 ? colors.primaryContainer
-                                : colors.tertiaryContainer,
-                            borderRadius: BorderRadius.circular(16),
+                                : colors.surfaceContainerLow,
+                            border: message.isUser
+                                ? null
+                                : Border.all(color: colors.outlineVariant),
+                            borderRadius: BorderRadius.only(
+                              topLeft: const Radius.circular(20),
+                              topRight: const Radius.circular(20),
+                              bottomLeft: Radius.circular(
+                                message.isUser ? 20 : 4,
+                              ),
+                              bottomRight: Radius.circular(
+                                message.isUser ? 4 : 20,
+                              ),
+                            ),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               if (message.badge != null)
                                 Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: Text(
-                                    message.badge!,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelSmall
-                                        ?.copyWith(
-                                          color: colors.onTertiaryContainer,
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: colors.tertiaryContainer,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      message.badge!,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelMedium
+                                          ?.copyWith(
+                                            color: colors.onTertiaryContainer,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
                                   ),
                                 ),
-                              SelectableText(
-                                message.text,
-                                style: TextStyle(color: colors.onSurface),
+                              SelectableText.rich(
+                                message.isUser
+                                    ? TextSpan(text: message.text)
+                                    : _responseSpan(message.text),
+                                style: Theme.of(context).textTheme.bodyLarge
+                                    ?.copyWith(
+                                      height: 1.55,
+                                      color: message.isUser
+                                          ? colors.onPrimaryContainer
+                                          : colors.onSurface,
+                                    ),
                               ),
                             ],
                           ),
@@ -221,4 +253,57 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
       ),
     );
   }
+}
+
+/// A small, selectable presentation subset: headings, emphasis and lists.
+/// Unknown syntax remains visible rather than discarding response content.
+TextSpan _responseSpan(String text) {
+  final lines = text.trimRight().split('\n');
+  return TextSpan(
+    children: [
+      for (var index = 0; index < lines.length; index++)
+        _responseLine(lines[index], index == lines.length - 1),
+    ],
+  );
+}
+
+TextSpan _responseLine(String line, bool last) {
+  final heading = RegExp(r'^\s*#{1,6}\s+(.+)$').firstMatch(line);
+  final bullet = RegExp(r'^\s*[-*+]\s+(.+)$').firstMatch(line);
+  final step = RegExp(
+    r'^\s*(\d+[.)]|Jour\s+\d+\s*:)\s*',
+    caseSensitive: false,
+  ).firstMatch(line);
+  final content = heading?.group(1) ?? bullet?.group(1) ?? line;
+  final children = <InlineSpan>[];
+  if (bullet != null) children.add(const TextSpan(text: '•  '));
+  final emphasis = RegExp(r'\*\*(.+?)\*\*|__(.+?)__|`([^`]+)`');
+  var offset = 0;
+  for (final match in emphasis.allMatches(content)) {
+    children.add(TextSpan(text: content.substring(offset, match.start)));
+    children.add(
+      TextSpan(
+        text: match.group(1) ?? match.group(2) ?? match.group(3),
+        style: TextStyle(
+          fontWeight: FontWeight.w700,
+          fontFamily: match.group(3) == null ? null : 'monospace',
+        ),
+      ),
+    );
+    offset = match.end;
+  }
+  children.add(TextSpan(text: content.substring(offset)));
+  if (!last) children.add(const TextSpan(text: '\n'));
+  return TextSpan(
+    style: heading != null
+        ? const TextStyle(
+            fontSize: 18,
+            height: 1.8,
+            fontWeight: FontWeight.w700,
+          )
+        : step != null
+        ? const TextStyle(height: 1.8, fontWeight: FontWeight.w600)
+        : null,
+    children: children,
+  );
 }

@@ -15,6 +15,81 @@ import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 
 void main() {
+  for (final width in [320.0, 1200.0]) {
+    testWidgets('formatted conversation fits width $width', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 1400);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetViewInsets);
+      final provider = LearningProvider();
+      final service = ChatbotService(
+        client: MockClient(
+          (_) async => http.Response.bytes(
+            utf8.encode(
+              jsonEncode({
+                'reply':
+                    '## Révisions\n\n1. **Comprendre** le cours.\n'
+                    '2. Pratiquer les exercices.\n\n- Relire les erreurs.\n'
+                    '- Préparer le prochain quiz.',
+                'source': 'Simulation locale (Hors ligne)',
+              }),
+            ),
+            200,
+          ),
+        ),
+      );
+      addTearDown(provider.dispose);
+      addTearDown(service.dispose);
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: provider,
+          child: MaterialApp(
+            theme: ThemeData(useMaterial3: true),
+            home: ChatbotScreen(service: service),
+          ),
+        ),
+      );
+      await tester.enterText(find.byType(TextField), 'Mon plan');
+      await tester.tap(find.byTooltip('Envoyer'));
+      await tester.pumpAndSettle();
+      final user = find.byKey(const ValueKey('chat-bubble-1-true'));
+      final assistant = find.byKey(const ValueKey('chat-bubble-2-false'));
+      expect(user, findsOneWidget);
+      expect(assistant, findsOneWidget);
+      expect(
+        tester.getTopLeft(user).dx,
+        greaterThan(tester.getTopLeft(assistant).dx),
+      );
+      final userBox =
+          tester.widget<Container>(user).decoration as BoxDecoration;
+      final assistantBox =
+          tester.widget<Container>(assistant).decoration as BoxDecoration;
+      expect(userBox.color, isNot(assistantBox.color));
+      expect(find.text('Simulation locale (Hors ligne)'), findsOneWidget);
+      final response = tester.widget<SelectableText>(
+        find.descendant(of: assistant, matching: find.byType(SelectableText)),
+      );
+      final plain = response.textSpan!.toPlainText();
+      expect(plain, contains('1. Comprendre'));
+      expect(plain, contains('2. Pratiquer'));
+      expect(plain, contains('•  Relire'));
+      expect(plain, isNot(contains('**')));
+      expect(plain, isNot(contains('##')));
+      expect(tester.getBottomRight(assistant).dx, lessThanOrEqualTo(width));
+      expect(find.byType(TextField), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      tester.view.physicalSize = Size(width, 640);
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(ListView), const Offset(0, -600));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsOneWidget);
+      expect(find.byTooltip('Envoyer'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('mobile chat shows offline answer with keyboard visible', (
     tester,
   ) async {
