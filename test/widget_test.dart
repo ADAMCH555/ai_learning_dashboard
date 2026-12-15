@@ -2,13 +2,14 @@ import 'package:ai_learning_dashboard/data/recommendation_engine.dart';
 import 'package:ai_learning_dashboard/models/assessment.dart';
 import 'package:ai_learning_dashboard/models/learning_module.dart';
 import 'package:ai_learning_dashboard/models/learning_recommendation.dart';
-import 'package:ai_learning_dashboard/providers/learning_provider.dart';
 import 'package:ai_learning_dashboard/screens/modules_screen.dart';
 import 'package:ai_learning_dashboard/main.dart';
 import 'package:ai_learning_dashboard/widgets/module_radar_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+
+import 'fixtures/learning_fixture.dart';
 
 void main() {
   testWidgets('navigation adapts to desktop and mobile widths', (tester) async {
@@ -18,7 +19,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     await tester.pumpWidget(
       ChangeNotifierProvider(
-        create: (_) => LearningProvider(),
+        create: (_) => createLearningProvider(),
         child: const MyApp(),
       ),
     );
@@ -64,7 +65,7 @@ void main() {
   test(
     'updating the Dart last score recalculates trend and recommendation',
     () {
-      final provider = LearningProvider();
+      final provider = createLearningProvider();
       final dart = provider.modules.firstWhere((module) => module.id == 'dart');
       final dartAssessments = provider.assessments
           .where((assessment) => assessment.moduleId == dart.id)
@@ -84,7 +85,7 @@ void main() {
   );
 
   test('scores outside the valid range are rejected', () {
-    final provider = LearningProvider();
+    final provider = createLearningProvider();
     expect(
       () => provider.addAssessment(
         moduleId: 'dart',
@@ -106,13 +107,13 @@ void main() {
   });
 
   test('Dart initial trend is descending', () {
-    final provider = LearningProvider();
+    final provider = createLearningProvider();
     final metrics = provider.metricsForModule('dart');
     expect(metrics.trend, TrendStatus.down);
   });
 
   test('deleting a module also removes its assessments', () {
-    final provider = LearningProvider();
+    final provider = createLearningProvider();
     final initialAssessmentCount = provider.assessments.length;
 
     provider.deleteModule('dart');
@@ -128,7 +129,7 @@ void main() {
   testWidgets('module delete asks for confirmation before removing it', (
     tester,
   ) async {
-    final provider = LearningProvider();
+    final provider = createLearningProvider();
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
         value: provider,

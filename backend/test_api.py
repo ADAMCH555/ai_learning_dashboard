@@ -22,6 +22,8 @@ class PredictorTests(unittest.TestCase):
     def test_real_model_metadata_and_prediction(self):
         health = self.client.get("/health")
         self.assertEqual(health.status_code, 200)
+        self.assertEqual(health.json()["status"], "ok")
+        self.assertTrue(health.json()["ml_available"])
         self.assertEqual(health.json()["model"], "Ridge Regression")
         self.assertIn("gemini_configured", health.json())
         self.assertEqual(health.json()["metrics"], {"mae": 0.682, "r2": 0.963})
@@ -45,8 +47,33 @@ class PredictorTests(unittest.TestCase):
 
     def test_unavailable_model(self):
         app.state.artifact = None
-        self.assertEqual(self.client.get("/health").status_code, 503)
+        health = self.client.get("/health")
+        self.assertEqual(health.status_code, 200)
+        self.assertEqual(health.json()["status"], "ok")
+        self.assertFalse(health.json()["ml_available"])
+        self.assertIsNone(health.json()["model"])
+        self.assertEqual(health.json()["metrics"], {})
+        self.assertIsNone(health.json()["limitations"])
         self.assertEqual(self.client.post("/predict", json=self.payload).status_code, 503)
+
+    def test_health_reports_ml_and_gemini_independently(self):
+        artifact = app.state.artifact
+        for ml_available in (False, True):
+            for gemini_configured in (False, True):
+                with self.subTest(ml=ml_available, gemini=gemini_configured):
+                    client = Mock() if gemini_configured else None
+                    with (
+                        patch.object(app.state, "artifact", artifact if ml_available else None),
+                        patch.object(app.state, "gemini_client", client),
+                    ):
+                        response = self.client.get("/health")
+                        self.assertEqual(response.status_code, 200)
+                        data = response.json()
+                        self.assertEqual(data["status"], "ok")
+                        self.assertEqual(data["ml_available"], ml_available)
+                        self.assertEqual(data["gemini_configured"], gemini_configured)
+                        if client is not None:
+                            client.models.generate_content.assert_not_called()
 
     def test_prediction_clamped_and_nonfinite_rejected(self):
         model = app.state.artifact["model"]
@@ -113,7 +140,7 @@ class ChatTests(unittest.TestCase):
             {"role": "assistant", "content": "Bonjour !"},
         ]
         result = self.client.post("/chat", json=self.payload)
-        self.assertEqual(result.json()["source"], "Assistant IA (Gemini)")
+        self.assertEqual(result.json()["source"], "Assistant IA")
         arguments = client.models.generate_content.call_args.kwargs
         self.assertEqual(arguments["model"], "gemini-3.5-flash-lite")
         self.assertEqual([item.role for item in arguments["contents"]], ["user", "model", "user"])

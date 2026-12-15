@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:ai_learning_dashboard/main.dart';
-import 'package:ai_learning_dashboard/providers/learning_provider.dart';
 import 'package:ai_learning_dashboard/screens/assessment_form_screen.dart';
 import 'package:ai_learning_dashboard/screens/chatbot_screen.dart';
 import 'package:ai_learning_dashboard/screens/module_detail_screen.dart';
@@ -14,6 +13,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 
+import 'fixtures/learning_fixture.dart';
+
 void main() {
   for (final width in [320.0, 1200.0]) {
     testWidgets('formatted conversation fits width $width', (tester) async {
@@ -23,7 +24,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetViewInsets);
-      final provider = LearningProvider();
+      final provider = createLearningProvider();
       final service = ChatbotService(
         client: MockClient(
           (_) async => http.Response.bytes(
@@ -33,7 +34,7 @@ void main() {
                     '## Révisions\n\n1. **Comprendre** le cours.\n'
                     '2. Pratiquer les exercices.\n\n- Relire les erreurs.\n'
                     '- Préparer le prochain quiz.',
-                'source': 'Simulation locale (Hors ligne)',
+                'source': 'Simulation locale',
               }),
             ),
             200,
@@ -67,7 +68,7 @@ void main() {
       final assistantBox =
           tester.widget<Container>(assistant).decoration as BoxDecoration;
       expect(userBox.color, isNot(assistantBox.color));
-      expect(find.text('Simulation locale (Hors ligne)'), findsOneWidget);
+      expect(find.text('Simulation locale'), findsOneWidget);
       final response = tester.widget<SelectableText>(
         find.descendant(of: assistant, matching: find.byType(SelectableText)),
       );
@@ -99,7 +100,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetViewInsets);
-    final provider = LearningProvider();
+    final provider = createLearningProvider();
     final service = ChatbotService(
       client: MockClient((_) async {
         throw http.ClientException('offline');
@@ -119,13 +120,13 @@ void main() {
     );
     await tester.tap(find.byTooltip('Envoyer'));
     await tester.pumpAndSettle();
-    expect(find.text('Simulation locale (Hors ligne)'), findsOneWidget);
+    expect(find.text('Simulation locale'), findsOneWidget);
     expect(find.textContaining('Jour 3'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   test('chat context reflects assessment edits and missing scores', () {
-    final provider = LearningProvider();
+    final provider = createLearningProvider();
     addTearDown(provider.dispose);
     final before = ChatbotService.buildStudentContext(provider);
     expect(before['weak_modules'], contains('Dart'));
@@ -150,7 +151,7 @@ void main() {
   });
 
   test('chat sends current context and only six previous messages', () async {
-    final provider = LearningProvider();
+    final provider = createLearningProvider();
     addTearDown(provider.dispose);
     final service = ChatbotService(
       client: MockClient((request) async {
@@ -187,7 +188,7 @@ void main() {
   test(
     'offline timeout and invalid responses produce contextual local replies',
     () async {
-      final provider = LearningProvider();
+      final provider = createLearningProvider();
       addTearDown(provider.dispose);
       for (final failure in ['offline', 'timeout', 'invalid', 'http']) {
         final service = ChatbotService(
@@ -207,7 +208,7 @@ void main() {
           provider: provider,
         );
         expect(reply.text, contains('Dart : moyenne 11.0/20'));
-        expect(reply.badge, 'Simulation locale (Hors ligne)');
+        expect(reply.badge, 'Simulation locale');
         service.dispose();
       }
       for (final module in provider.modules) {
@@ -235,7 +236,7 @@ void main() {
         }),
       );
       addTearDown(service.dispose);
-      final provider = LearningProvider();
+      final provider = createLearningProvider();
       addTearDown(provider.dispose);
       await tester.pumpWidget(
         ChangeNotifierProvider.value(
@@ -262,14 +263,18 @@ void main() {
   testWidgets(
     'global FABs appear on all tabs and detail preselects its module',
     (tester) async {
-      final provider = LearningProvider();
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final provider = createLearningProvider();
       addTearDown(provider.dispose);
       await tester.pumpWidget(
         ChangeNotifierProvider.value(value: provider, child: const MyApp()),
       );
       for (final label in [
         'Modules',
-        'Recommandations',
+        'Conseils',
         'Statistiques',
         'Dashboard',
       ]) {
