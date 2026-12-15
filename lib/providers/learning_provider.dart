@@ -10,10 +10,13 @@ import '../models/learning_recommendation.dart';
 import '../services/ml_prediction_service.dart';
 
 class LearningProvider extends ChangeNotifier {
-  LearningProvider({MlPredictionService? mlService})
-    : _mlService = mlService ?? MlPredictionService() {
-    _modules = [...MockData.modules];
-    _assessments = MockData.assessments;
+  LearningProvider({
+    MlPredictionService? mlService,
+    List<LearningModule>? initialModules,
+    List<Assessment>? initialAssessments,
+  }) : _mlService = mlService ?? MlPredictionService() {
+    _modules = [...(initialModules ?? MockData.modules)];
+    _assessments = [...(initialAssessments ?? MockData.assessments)];
   }
 
   List<LearningModule> _modules = [];
@@ -146,7 +149,7 @@ class LearningProvider extends ChangeNotifier {
     required DateTime date,
     required int durationMinutes,
   }) {
-    if (score < 0 || score > 20) {
+    if (!score.isFinite || score < 0 || score > 20) {
       throw ArgumentError.value(score, 'score', 'Score must be 0 to 20');
     }
     if (durationMinutes <= 0) {
@@ -156,6 +159,7 @@ class LearningProvider extends ChangeNotifier {
         'Duration must be positive',
       );
     }
+    _validateModuleId(moduleId);
     _assessments.add(
       Assessment(
         id: 'assessment-${DateTime.now().microsecondsSinceEpoch}',
@@ -169,7 +173,7 @@ class LearningProvider extends ChangeNotifier {
   }
 
   void updateAssessment(Assessment updated) {
-    if (updated.score < 0 || updated.score > 20) {
+    if (!updated.score.isFinite || updated.score < 0 || updated.score > 20) {
       throw ArgumentError.value(
         updated.score,
         'score',
@@ -183,6 +187,7 @@ class LearningProvider extends ChangeNotifier {
         'Duration must be positive',
       );
     }
+    _validateModuleId(updated.moduleId);
     final index = _assessments.indexWhere((item) => item.id == updated.id);
     if (index != -1) {
       _assessments[index] = updated;
@@ -197,7 +202,7 @@ class LearningProvider extends ChangeNotifier {
 
   void addModule(String name, double coefficient) {
     if (name.trim().isEmpty) return;
-    if (coefficient <= 0) {
+    if (!coefficient.isFinite || coefficient <= 0) {
       throw ArgumentError.value(
         coefficient,
         'coefficient',
@@ -220,6 +225,12 @@ class LearningProvider extends ChangeNotifier {
     _modules.removeWhere((module) => module.id == id);
     _assessments.removeWhere((assessment) => assessment.moduleId == id);
     _dataChanged();
+  }
+
+  void _validateModuleId(String moduleId) {
+    if (!_modules.any((module) => module.id == moduleId)) {
+      throw ArgumentError.value(moduleId, 'moduleId', 'Module must exist');
+    }
   }
 
   List<Assessment> filteredAssessments({int? lastDays, String? moduleId}) {

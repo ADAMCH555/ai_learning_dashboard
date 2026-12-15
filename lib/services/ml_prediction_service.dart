@@ -57,7 +57,7 @@ class MlPredictionService {
     try {
       final response = await _client.get(_endpoint('/health')).timeout(timeout);
       health = _decode(response);
-      if (health['status'] != 'ok') {
+      if (health['status'] != 'ok' || health['ml_available'] == false) {
         throw const FormatException('Server not ready');
       }
       _text(health, 'model');

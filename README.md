@@ -38,6 +38,12 @@ python -m uvicorn api:app --host 0.0.0.0 --port 8000 --reload
 
 Sous Windows, activer l'environnement avec `.venv\Scripts\activate`.
 Swagger : <http://localhost:8000/docs> ; état et métadonnées : <http://localhost:8000/health>.
+`GET /health` renvoie HTTP 200 lorsque le serveur répond, indépendamment des
+services IA : `status: "ok"` pour le serveur, `ml_available` pour le modèle
+chargé et `gemini_configured` pour le client Gemini initialisé. Aucun appel
+Gemini n'est effectué par ce diagnostic. Sans modèle ML, `model` et
+`limitations` valent `null`, `metrics` vaut `{}` ; `/predict` renvoie toujours
+503 et le chatbot reste utilisable.
 Le modèle est chargé relativement à `api.py`, indépendamment du répertoire de lancement.
 Un artefact absent ou illisible donne une réponse HTTP 503 et déclenche le repli Flutter.
 
@@ -232,8 +238,9 @@ cd backend
 .venv/bin/python -m uvicorn api:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-Vérifiez `http://localhost:8000/health` : Gemini est prêt lorsque la réponse
-contient `"gemini_configured": true`. Si cette valeur est `false`, vérifiez la
+Vérifiez `http://localhost:8000/health` : le client Gemini est configuré lorsque la réponse
+contient `"gemini_configured": true` (cela ne garantit pas la validité de la clé,
+le quota ou la disponibilité du service). Si cette valeur est `false`, vérifiez la
 clé dans `backend/.env` et redémarrez FastAPI. Sans clé valide, le chat répond
 avec les règles locales. `GEMINI_MODEL` permet de choisir le modèle ; la valeur
 par défaut est **`gemini-3.5-flash-lite`**.

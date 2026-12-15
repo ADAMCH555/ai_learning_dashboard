@@ -104,10 +104,16 @@ def metadata(artifact):
 
 @app.get("/health")
 def health_check():
+    artifact = getattr(app.state, "artifact", None)
     return {
         "status": "ok",
+        "ml_available": artifact is not None,
         "gemini_configured": getattr(app.state, "gemini_client", None) is not None,
-        **metadata(get_artifact()),
+        **(
+            metadata(artifact)
+            if artifact is not None
+            else {"model": None, "metrics": {}, "limitations": None}
+        ),
     }
 
 

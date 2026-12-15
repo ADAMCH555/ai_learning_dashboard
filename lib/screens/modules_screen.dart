@@ -210,7 +210,9 @@ class _ModulesScreenState extends State<ModulesScreen> {
                 decoration: const InputDecoration(labelText: 'Coefficient'),
                 validator: (value) {
                   final coefficient = double.tryParse(value ?? '');
-                  if (coefficient == null || coefficient <= 0) {
+                  if (coefficient == null ||
+                      !coefficient.isFinite ||
+                      coefficient <= 0) {
                     return 'Coefficient strictement positif';
                   }
                   return null;

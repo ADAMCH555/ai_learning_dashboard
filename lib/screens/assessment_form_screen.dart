@@ -103,7 +103,10 @@ class _AssessmentFormScreenState extends State<AssessmentFormScreen> {
                       .toList(),
                   onChanged: (value) => setState(() => _moduleId = value),
                   validator: (value) =>
-                      value == null ? 'Sélectionnez un module' : null,
+                      value == null ||
+                          !modules.any((module) => module.id == value)
+                      ? 'Sélectionnez un module existant'
+                      : null,
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -120,7 +123,7 @@ class _AssessmentFormScreenState extends State<AssessmentFormScreen> {
                       return 'La note est obligatoire';
                     }
                     final score = double.tryParse(value.replaceAll(',', '.'));
-                    if (score == null) {
+                    if (score == null || !score.isFinite) {
                       return 'Veuillez saisir un nombre valide';
                     }
                     if (score < 0 || score > 20) {

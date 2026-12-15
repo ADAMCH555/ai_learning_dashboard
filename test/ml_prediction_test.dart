@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:ai_learning_dashboard/models/assessment.dart';
 import 'package:ai_learning_dashboard/models/learning_module.dart';
 import 'package:ai_learning_dashboard/models/learning_recommendation.dart';
-import 'package:ai_learning_dashboard/providers/learning_provider.dart';
 import 'package:ai_learning_dashboard/services/ml_prediction_service.dart';
 import 'package:ai_learning_dashboard/screens/recommendations_screen.dart';
 import 'package:flutter/material.dart';
@@ -12,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
+
+import 'fixtures/learning_fixture.dart';
 
 const module = LearningModule(id: 'dart', name: 'Dart', coefficient: 2);
 final history = [
@@ -44,6 +45,31 @@ const prediction = {
 };
 
 void main() {
+  test('healthy server without ML skips prediction requests', () async {
+    final service = MlPredictionService(
+      client: MockClient((request) async {
+        expect(request.url.path, '/health');
+        expect(request.method, 'GET');
+        return _jsonResponse({
+          ...metadata,
+          'ml_available': false,
+          'gemini_configured': true,
+        });
+      }),
+    );
+    addTearDown(service.dispose);
+    final result = await service.generate(
+      modules: [module],
+      assessments: history,
+    );
+    expect(result.isServerAvailable, isFalse);
+    expect(result.recommendations.single.predictedScore, isNull);
+    expect(
+      result.recommendations.single.simulationTag,
+      'Simulation locale (Repli)',
+    );
+  });
+
   testWidgets('mode selector hides metadata and can return to offline rules', (
     tester,
   ) async {
@@ -54,7 +80,7 @@ void main() {
         ),
       ),
     );
-    final provider = LearningProvider(mlService: service);
+    final provider = createLearningProvider(mlService: service);
     addTearDown(provider.dispose);
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
@@ -217,7 +243,7 @@ void main() {
     'provider ignores stale responses after edits and switching modes',
     () async {
       final service = _ControlledService();
-      final provider = LearningProvider(mlService: service);
+      final provider = createLearningProvider(mlService: service);
       addTearDown(provider.dispose);
       final first = provider.toggleMlMode(true);
       provider.deleteModule('dart');
@@ -242,7 +268,7 @@ void main() {
 
   test('provider ignores responses after disposal', () async {
     final service = _ControlledService();
-    final provider = LearningProvider(mlService: service);
+    final provider = createLearningProvider(mlService: service);
     final pending = provider.toggleMlMode(true);
     provider.dispose();
     service.pending.single.complete(_result('late'));

@@ -1,9 +1,10 @@
 import 'package:ai_learning_dashboard/main.dart';
-import 'package:ai_learning_dashboard/providers/learning_provider.dart';
 import 'package:ai_learning_dashboard/screens/chatbot_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+
+import 'fixtures/learning_fixture.dart';
 
 void main() {
   testWidgets('theme toggle applies across routes and switches back', (
@@ -13,7 +14,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
     await tester.pumpWidget(
       ChangeNotifierProvider(
-        create: (_) => LearningProvider(),
+        create: (_) => createLearningProvider(),
         child: const MyApp(),
       ),
     );
