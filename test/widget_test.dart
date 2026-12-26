@@ -12,6 +12,28 @@ import 'package:provider/provider.dart';
 import 'fixtures/learning_fixture.dart';
 
 void main() {
+  testWidgets('date picker uses French localization', (tester) async {
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => createLearningProvider(),
+        child: const MyApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final picker = showDatePicker(
+      context: tester.element(find.byType(Scaffold).first),
+      initialDate: DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime.now(),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Sélectionner une date'), findsOneWidget);
+    await tester.tap(find.text('Annuler'));
+    await tester.pumpAndSettle();
+    await picker;
+  });
+
   testWidgets('navigation adapts to desktop and mobile widths', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1440, 900);
@@ -33,7 +55,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.text('Dart'), findsWidgets);
-    await tester.tap(find.text('Dashboard'));
+    await tester.tap(find.text('Tableau de bord'));
     await tester.pumpAndSettle();
     expect(find.text('Un aperçu clair de votre progression.'), findsOneWidget);
   });

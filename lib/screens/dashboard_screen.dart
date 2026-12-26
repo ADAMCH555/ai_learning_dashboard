@@ -39,7 +39,7 @@ class DashboardScreen extends StatelessWidget {
           slivers: [
             const SliverAppBar(
               floating: true,
-              title: Text('Dashboard'),
+              title: Text('Tableau de bord'),
               actions: [ThemeToggleButton()],
             ),
             SliverPadding(

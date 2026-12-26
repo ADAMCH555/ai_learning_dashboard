@@ -276,7 +276,7 @@ void main() {
         'Modules',
         'Conseils',
         'Statistiques',
-        'Dashboard',
+        'Tableau de bord',
       ]) {
         await tester.tap(find.text(label).last);
         await tester.pumpAndSettle();
@@ -290,7 +290,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ChatbotScreen), findsOneWidget);
       expect(find.byType(GlobalActionFabs), findsNothing);
-      await tester.pageBack();
+      await tester.tap(find.byTooltip('Retour'));
       await tester.pumpAndSettle();
       final context = tester.element(find.byType(GlobalActionFabs));
       Navigator.of(context).push(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'providers/learning_provider.dart';
@@ -26,6 +27,13 @@ class MyApp extends StatelessWidget {
         builder: (context, theme, _) => MaterialApp(
           title: 'AI Learning Dashboard',
           debugShowCheckedModeBanner: false,
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: const [Locale('fr', 'FR')],
+          locale: const Locale('fr', 'FR'),
           theme: AppPalette.theme(Brightness.light),
           darkTheme: AppPalette.theme(Brightness.dark),
           themeMode: theme.mode,
