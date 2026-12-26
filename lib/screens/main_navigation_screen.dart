@@ -144,7 +144,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 NavigationDestination(
                   icon: Icon(Icons.dashboard_outlined),
                   selectedIcon: Icon(Icons.dashboard),
-                  label: 'Dashboard',
+                  label: 'Tableau de bord',
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.school_outlined),
